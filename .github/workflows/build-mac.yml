@@ -18,7 +18,7 @@ concurrency:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,38 +45,48 @@ jobs:
         working-directory: apps/mac
         run: xcodegen generate
 
-      # Debug, as in the upstream README: the fully optimized Release build
-      # crashes the Swift 6.3 compiler (Xcode 26.6) in IR generation.
+      # Debug, as in the upstream README. Tries the newest Xcode 26 first and
+      # falls back to older ones if a compiler version crashes on this code
+      # (Swift 6.3.3 in Xcode 26.6 has crashed in IR generation).
       - name: Build (Debug, ad-hoc signed)
         working-directory: apps/mac
         run: |
-          set -o pipefail
-          mkdir -p build
-          xcodebuild -project MxUSlides.xcodeproj -scheme MxUSlides \
-            -configuration Debug -derivedDataPath build/dd \
-            -destination 'generic/platform=macOS' \
-            -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
-            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
-            PROVISIONING_PROFILE_SPECIFIER= \
-            CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" \
-            MXU_GIT_COMMIT="$(git rev-parse --short=10 HEAD)" \
-            build > build/xcodebuild.log 2>&1 || true
-          if grep -q 'BUILD SUCCEEDED' build/xcodebuild.log; then
-            echo "BUILD SUCCEEDED"
-          else
-            echo "::group::Errors"
-            grep -nE '(error|fatal error):|Command .* failed|returned a non-zero|PhaseScriptExecution|Testing failed|The following build commands failed' build/xcodebuild.log | head -80 || true
+          mkdir -p build build/out
+          BUILT=""
+          for XCODE in $(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -Vr | head -3); do
+            NAME=$(basename "$XCODE" .app)
+            echo "==== Building with $NAME ===="
+            sudo xcode-select -s "$XCODE"
+            rm -rf ~/Library/Caches/org.swift.swiftpm/manifests
+            xcodegen generate > /dev/null
+            LOG="build/xcodebuild-$NAME.log"
+            xcodebuild -project MxUSlides.xcodeproj -scheme MxUSlides \
+              -configuration Debug -derivedDataPath "build/dd-$NAME" \
+              -destination 'generic/platform=macOS' \
+              -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
+              CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+              PROVISIONING_PROFILE_SPECIFIER= \
+              CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" \
+              MXU_GIT_COMMIT="$(git rev-parse --short=10 HEAD)" \
+              build > "$LOG" 2>&1 || true
+            cp "$LOG" build/xcodebuild.log
+            if grep -q 'BUILD SUCCEEDED' "$LOG"; then
+              echo "BUILD SUCCEEDED with $NAME"
+              BUILT="build/dd-$NAME"
+              break
+            fi
+            echo "::group::$NAME errors"
+            grep -nE '(error|fatal error):|While emitting|While evaluating|Command .* failed|The following build commands failed' "$LOG" | head -60 || true
             echo "::endgroup::"
-            echo "---- last 60 lines of the build log ----"
-            tail -60 build/xcodebuild.log
-            exit 1
-          fi
-
-      - name: Package
-        working-directory: apps/mac
-        run: |
-          APP=$(ls -d build/dd/Build/Products/Debug/*.app | head -1)
-          mkdir -p build/out
+            if ! grep -q 'Stack dump:' "$LOG"; then
+              echo "Real compile error (not a compiler crash); not trying older Xcode."
+              tail -40 "$LOG"
+              exit 1
+            fi
+            echo "Compiler crashed with $NAME; trying the next older Xcode."
+          done
+          [ -n "$BUILT" ] || { echo "No Xcode version could build it."; exit 1; }
+          APP=$(ls -d "$BUILT"/Build/Products/Debug/*.app | head -1)
           ditto -c -k --keepParent "$APP" "build/out/rlc-slides-${GITHUB_REF_NAME//\//-}-$(git rev-parse --short HEAD).zip"
 
       - uses: actions/upload-artifact@v4
@@ -90,4 +100,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log-${{ github.sha }}
-          path: apps/mac/build/xcodebuild.log
+          path: apps/mac/build/xcodebuild*.log

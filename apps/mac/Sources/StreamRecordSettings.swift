@@ -143,7 +143,7 @@ struct StreamQualityPopover: View {
             customRow("BITRATE MODE") {
                 ChipPicker(
                     options: [(true, "Adaptive"), (false, "Constant")],
-                    selection: Binding(get: { adapt }, set: setAdapt))
+                    selection: Binding(get: { adapt }, set: { setAdapt($0) }))
             }
             if adapt {
                 customRow("LOWEST") {

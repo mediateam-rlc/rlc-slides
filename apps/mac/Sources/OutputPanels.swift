@@ -315,7 +315,7 @@ struct SeamBlendPanel: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .frame(width: 40, alignment: .leading)
-            Slider(value: Binding(get: { value }, set: commit), in: range)
+            Slider(value: Binding(get: { value }, set: { commit($0) }), in: range)
                 .controlSize(.mini)
             Text(String(format: "%.2f", value))
                 .font(.caption2.monospacedDigit())

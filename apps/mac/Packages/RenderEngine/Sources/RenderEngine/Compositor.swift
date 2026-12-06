@@ -1988,7 +1988,11 @@ public final class Compositor: @unchecked Sendable {
     ) {
         let scaleMilli = Int((transform.scale * 1000).rounded())
 
-        if let surface = mediaSource?.surface(for: mediaID, hostTime: hostTime) {
+        let source = mediaSource
+        let drawnID = height > 0
+            ? (source?.variant(of: mediaID, forAspect: Double(width) / Double(height)) ?? mediaID)
+            : mediaID
+        if let surface = source?.surface(for: drawnID, hostTime: hostTime) {
 
             let maskStyle = ShapeStyle(kind: style.kind, fill: .solid(.white))
             let maskKey = ShapeRasterizer.Key(
@@ -2284,9 +2288,10 @@ public final class Compositor: @unchecked Sendable {
         encoder: MTLRenderCommandEncoder,
         hostTime: CFTimeInterval
     ) {
-        guard pixelRect.width > 0, pixelRect.height > 0,
-              let surface = mediaSource?.surface(for: id, hostTime: hostTime)
-        else { return }
+        guard pixelRect.width > 0, pixelRect.height > 0 else { return }
+        let source = mediaSource
+        let drawnID = source?.variant(of: id, forAspect: Double(pixelRect.width / pixelRect.height)) ?? id
+        guard let surface = source?.surface(for: drawnID, hostTime: hostTime) else { return }
 
         let contentSize: CGSize = switch surface {
         case .ycbcrBiplanar(let luma, _, _, _):

@@ -1846,12 +1846,13 @@ final class ServiceControls {
                     DiagnosticsStore.shared.note("media.file.missing", detail: item.name)
                     continue
                 }
+                let loops = (wanted[mediaID] ?? nil) ?? item.loops
                 switch item.mediaKind {
                 case .video:
                     if let prepared = try? await render.media.prepare(url: url) {
                         render.media.play(
                             prepared, id: mediaID,
-                            loop: (wanted[mediaID] ?? nil) ?? item.loops,
+                            loop: loops,
 
                             options: PlaybackOptions(
                                 inPoint: item.inPoint, outPoint: item.outPoint,
@@ -1862,9 +1863,44 @@ final class ServiceControls {
                 case .image:
                     _ = try? await render.media.showStill(url: url, id: mediaID)
                 }
+                await Self.startScreenVariants(
+                    of: item, primaryID: mediaID, loop: loops,
+                    render: render, appModel: appModel, blobs: blobs)
             }
 
             media.refresh(seeds: seeds)
+        }
+    }
+
+    /// RLC: starts the alternate-shape versions of `item` (e.g. the 1920x1080
+    /// online copy of a 2880x1152 LED background) so each screen can draw the
+    /// one that fits it. They play silently and follow the primary's transport.
+    private static func startScreenVariants(
+        of item: MediaItem, primaryID: String, loop: Bool,
+        render: RenderContext, appModel: AppModel, blobs: BlobStore
+    ) async {
+        for variantID in item.variants ?? [] where variantID != item.id {
+            guard let variant = appModel.media(variantID),
+                  variant.mediaKind == item.mediaKind,
+                  let url = blobs.url(forHash: variant.fileHash)
+            else {
+                DiagnosticsStore.shared.note("media.variant.missing", detail: "\(item.name) → \(variantID)")
+                continue
+            }
+            switch variant.mediaKind {
+            case .video:
+                if let prepared = try? await render.media.prepare(url: url) {
+                    render.media.playVariant(
+                        prepared, variantMediaID: variantID, of: primaryID, loop: loop,
+                        options: PlaybackOptions(
+                            inPoint: item.inPoint, outPoint: item.outPoint,
+                            rate: item.playRate
+                        )
+                    )
+                }
+            case .image:
+                try? await render.media.showVariantStill(url: url, variantMediaID: variantID, of: primaryID)
+            }
         }
     }
 

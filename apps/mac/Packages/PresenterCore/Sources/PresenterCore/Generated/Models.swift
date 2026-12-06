@@ -1109,8 +1109,9 @@ public struct MediaItem: Codable, Sendable, Equatable, Identifiable {
     public var actions: [SlideAction]?
     public var autoAdvance: AutoAdvance?
     public var marks: [VideoMark]?
+    public var variants: [String]?
 
-    public init(id: String, name: String, mediaKind: MediaKind, classification: MediaClassification, fileHash: String, fileName: String, fileStatus: MediaFileStatus, statusDetail: String, tags: [String], favorite: Bool, collections: [String], loops: Bool, inPoint: Double? = nil, outPoint: Double? = nil, playRate: Double? = nil, effects: [Effect]? = nil, transition: Transition? = nil, durationSeconds: Double? = nil, pixelWidth: Int? = nil, pixelHeight: Int? = nil, folder: String? = nil, folderId: String? = nil, recordedAt: Double? = nil, importedAt: Double? = nil, recordedByPresetId: String? = nil, actions: [SlideAction]? = nil, autoAdvance: AutoAdvance? = nil, marks: [VideoMark]? = nil) {
+    public init(id: String, name: String, mediaKind: MediaKind, classification: MediaClassification, fileHash: String, fileName: String, fileStatus: MediaFileStatus, statusDetail: String, tags: [String], favorite: Bool, collections: [String], loops: Bool, inPoint: Double? = nil, outPoint: Double? = nil, playRate: Double? = nil, effects: [Effect]? = nil, transition: Transition? = nil, durationSeconds: Double? = nil, pixelWidth: Int? = nil, pixelHeight: Int? = nil, folder: String? = nil, folderId: String? = nil, recordedAt: Double? = nil, importedAt: Double? = nil, recordedByPresetId: String? = nil, actions: [SlideAction]? = nil, autoAdvance: AutoAdvance? = nil, marks: [VideoMark]? = nil, variants: [String]? = nil) {
         self.id = id
         self.name = name
         self.mediaKind = mediaKind
@@ -1139,6 +1140,7 @@ public struct MediaItem: Codable, Sendable, Equatable, Identifiable {
         self.actions = actions
         self.autoAdvance = autoAdvance
         self.marks = marks
+        self.variants = variants
     }
 }
 

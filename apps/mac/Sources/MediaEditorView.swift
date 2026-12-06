@@ -957,6 +957,7 @@ struct MediaEditorView: View {
             }
             transitionRows
         }
+        ScreenVariantsSection(model: model, item: item)
         if item.mediaKind == .video {
             VideoActionsSection(
                 model: model, marks: item.marks ?? [], add: addMark,

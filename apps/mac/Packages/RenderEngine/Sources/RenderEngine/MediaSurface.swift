@@ -41,6 +41,12 @@ public protocol MediaTextureSource: AnyObject, Sendable {
     func stillGeneration(for mediaID: String) -> UInt64?
 
     func playbackRemaining(for mediaID: String, hostTime: CFTimeInterval) -> Double?
+
+    /// RLC: picks which version of a media item to draw into a box of the given
+    /// aspect ratio (width / height). A media item can carry alternate files for
+    /// screens of other shapes (the LED wall vs. the online feed); the source
+    /// returns the key of the closest-shaped version, or `mediaID` itself.
+    func variant(of mediaID: String, forAspect aspect: Double) -> String
 }
 
 extension MediaTextureSource {
@@ -48,4 +54,6 @@ extension MediaTextureSource {
     public func stillGeneration(for mediaID: String) -> UInt64? { nil }
 
     public func playbackRemaining(for mediaID: String, hostTime: CFTimeInterval) -> Double? { nil }
+
+    public func variant(of mediaID: String, forAspect aspect: Double) -> String { mediaID }
 }

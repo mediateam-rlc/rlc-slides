@@ -1,0 +1,80 @@
+name: Build Mac app
+
+# Builds an unsigned (ad-hoc signed) test copy of the app on GitHub's Mac
+# runners, so it can be tested on a Mac without Xcode installed.
+# Download it from the run's "Artifacts" section, unzip, then right-click the
+# app > Open the first time (macOS blocks unsigned apps until you allow it once).
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pick Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
+          xcodebuild -version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install tools
+        run: brew install xcodegen protobuf swift-protobuf
+
+      - name: Generate ProPresenter import types
+        run: apps/mac/scripts/generate-propresenter-proto.sh
+
+      - name: Generate Xcode project
+        working-directory: apps/mac
+        run: xcodegen generate
+
+      - name: Build (Release, ad-hoc signed)
+        working-directory: apps/mac
+        run: |
+          set -o pipefail
+          xcodebuild -project MxUSlides.xcodeproj -scheme MxUSlides \
+            -configuration Release -derivedDataPath build/dd \
+            -destination 'generic/platform=macOS' \
+            -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            PROVISIONING_PROFILE_SPECIFIER= \
+            CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" \
+            MXU_GIT_COMMIT="$(git rev-parse --short=10 HEAD)" \
+            build 2>&1 | tee build/xcodebuild.log | grep -E 'error:|warning: unable|BUILD (SUCCEEDED|FAILED)' || true
+          grep -q 'BUILD SUCCEEDED' build/xcodebuild.log
+
+      - name: Package
+        working-directory: apps/mac
+        run: |
+          APP=$(ls -d build/dd/Build/Products/Release/*.app | head -1)
+          mkdir -p build/out
+          ditto -c -k --keepParent "$APP" "build/out/rlc-slides-${GITHUB_REF_NAME//\//-}-$(git rev-parse --short HEAD).zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rlc-slides-${{ github.sha }}
+          path: apps/mac/build/out/*.zip
+          retention-days: 30
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ github.sha }}
+          path: apps/mac/build/xcodebuild.log

@@ -2137,6 +2137,11 @@
           "name": "marks",
           "type": "list:VideoMark",
           "optional": true
+        },
+        {
+          "name": "variants",
+          "type": "list:string",
+          "optional": true
         }
       ]
     },

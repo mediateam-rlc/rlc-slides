@@ -441,6 +441,8 @@ struct ScreenConfigurationView: View {
             Button("4K  (3840×2160)") { addScreen(width: 3840, height: 2160) }
             Button("Vertical 9:16  (1080×1920)") { addScreen(width: 1080, height: 1920) }
             Divider()
+            Button("LED Wall + Online  (2880×1152 + 1920×1080)") { addLEDAndOnlineScreens() }
+            Divider()
             Button("New LED Wall…") { showsWallSheet = true }
             if outputs.screenMap == nil {
                 Button("Add Screen Map…") {
@@ -463,6 +465,23 @@ struct ScreenConfigurationView: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .help("Add a screen — route against it now, back it with hardware at the venue. New LED Wall… puts several screens on one output.")
+    }
+
+    /// RLC: the Sunday pair in one step: the LED wall and the online feed.
+    /// Media with versions for other screens (see the media inspector) shows
+    /// the matching file on each.
+    private func addLEDAndOnlineScreens() {
+        let names = Set(outputs.placeholderScreens.map(\.name))
+        if !names.contains("LED Wall") {
+            outputs.addPlaceholderScreen(name: "LED Wall", width: 2880, height: 1152)
+        }
+        let ledID = outputs.placeholderScreens.last(where: { $0.name == "LED Wall" })?.id
+        if !names.contains("Online") {
+            outputs.addPlaceholderScreen(name: "Online", width: 1920, height: 1080)
+        }
+        if let ledID {
+            selection = .screen(ledID)
+        }
     }
 
     private func addScreen(width: Int, height: Int) {

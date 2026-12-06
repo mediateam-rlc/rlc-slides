@@ -62,10 +62,13 @@ public struct PreparedMedia {
 }
 
 public final class MediaEngine: @unchecked Sendable {
-    private let device: MTLDevice
-    private let factory: SurfaceFactory
-    private let players = Locked<[String: MediaPlayer]>([:])
-    private let stills = Locked<[String: StillImage]>([:])
+    let device: MTLDevice
+    let factory: SurfaceFactory
+    let players = Locked<[String: MediaPlayer]>([:])
+    let stills = Locked<[String: StillImage]>([:])
+
+    /// RLC: alternate-shape versions (LED / online) that follow a primary item.
+    let variantLinks = Locked<VariantLinks>(VariantLinks())
 
     private let captures = Locked<[String: CaptureSource]>([:])
 
@@ -81,12 +84,12 @@ public final class MediaEngine: @unchecked Sendable {
     private let liveDropouts = Locked<[String: (watch: DropoutWatch, reason: String)]>([:])
 
     private let inputDelay = LiveInputDelay()
-    private let audioDeviceUID = Locked<String?>(nil)
+    let audioDeviceUID = Locked<String?>(nil)
     private let audioVolume = Locked<Float>(1)
 
     private let videoAudioSink = Locked<VideoAudioTap.Sink?>(nil)
 
-    private let videoAudioDelay = Locked<Double>(0)
+    let videoAudioDelay = Locked<Double>(0)
 
     public func setVideoAudioConsumer(
         _ consumer: (@Sendable (AVAudioPCMBuffer) -> Void)?
@@ -163,6 +166,7 @@ public final class MediaEngine: @unchecked Sendable {
 
     public func start(id: String) {
         players.value[id]?.play()
+        for key in variantKeys(of: id) { players.value[key]?.play() }
     }
 
     public func stop(id: String) {
@@ -170,6 +174,7 @@ public final class MediaEngine: @unchecked Sendable {
         stills.withLock { $0[id] = nil }
         stopCapture(id: id)
         removeLiveSource(id: id)
+        stopVariants(of: id)
     }
 
     public func stopAll() {
@@ -180,6 +185,7 @@ public final class MediaEngine: @unchecked Sendable {
         }
         for player in stopped { player.stop() }
         stills.withLock { $0.removeAll() }
+        variantLinks.withLock { $0 = VariantLinks() }
     }
 
     public func stopAll(withPrefix prefix: String) {
@@ -212,14 +218,17 @@ public final class MediaEngine: @unchecked Sendable {
 
     public func pause(id: String) {
         players.value[id]?.pause()
+        for key in variantKeys(of: id) { players.value[key]?.pause() }
     }
 
     public func resume(id: String) {
         players.value[id]?.resume()
+        for key in variantKeys(of: id) { players.value[key]?.resume() }
     }
 
     public func seek(id: String, to seconds: Double, precise: Bool) {
         players.value[id]?.seek(to: seconds, precise: precise)
+        for key in variantKeys(of: id) { players.value[key]?.seek(to: seconds, precise: precise) }
     }
 
     public func transport(id: String) -> MediaTransportState? {
@@ -244,12 +253,13 @@ public final class MediaEngine: @unchecked Sendable {
     public func setAudioVolume(_ volume: Float) {
         let clamped = min(max(volume, 0), 1)
         audioVolume.value = clamped
-        for player in players.value.values {
-            player.setAudioVolume(clamped)
+        let silent = variantLinks.value.allVariantKeys
+        for (key, player) in players.value {
+            player.setAudioVolume(silent.contains(key) ? 0 : clamped)
         }
     }
 
-    private func replacePlayer(_ player: MediaPlayer?, for id: String) {
+    func replacePlayer(_ player: MediaPlayer?, for id: String) {
         let previous = players.withLock { table -> MediaPlayer? in
             let existing = table[id]
             table[id] = player

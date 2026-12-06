@@ -1756,6 +1756,12 @@
           "items": {
             "$ref": "#/components/schemas/VideoMark"
           }
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

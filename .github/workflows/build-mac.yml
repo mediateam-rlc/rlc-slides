@@ -57,8 +57,17 @@ jobs:
             PROVISIONING_PROFILE_SPECIFIER= \
             CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" \
             MXU_GIT_COMMIT="$(git rev-parse --short=10 HEAD)" \
-            build 2>&1 | tee build/xcodebuild.log | grep -E 'error:|warning: unable|BUILD (SUCCEEDED|FAILED)' || true
-          grep -q 'BUILD SUCCEEDED' build/xcodebuild.log
+            build > build/xcodebuild.log 2>&1 || true
+          if grep -q 'BUILD SUCCEEDED' build/xcodebuild.log; then
+            echo "BUILD SUCCEEDED"
+          else
+            echo "::group::Errors"
+            grep -nE '(error|fatal error):|Command .* failed|returned a non-zero|PhaseScriptExecution|Testing failed|The following build commands failed' build/xcodebuild.log | head -80 || true
+            echo "::endgroup::"
+            echo "---- last 60 lines of the build log ----"
+            tail -60 build/xcodebuild.log
+            exit 1
+          fi
 
       - name: Package
         working-directory: apps/mac

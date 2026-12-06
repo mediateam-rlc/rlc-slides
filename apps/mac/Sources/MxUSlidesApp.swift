@@ -286,6 +286,20 @@ struct MxUSlidesApp: App {
         }
         .defaultSize(width: 360, height: 460)
 
+        // RLC: a workspace panel popped out into its own window.
+        WindowGroup(id: "dockPanel", for: String.self) { $raw in
+            if let appModel, let raw, let panel = WorkspacePanel(rawValue: raw) {
+                FloatingWorkspacePanelWindow(
+                    panel: panel, model: appModel, render: renderContext,
+                    controls: controls, presets: outputPresets, layout: presentLayout
+                )
+                .environment(\.confidenceMonitor, confidenceMonitor)
+                .environment(\.actionRouter, actionRouter)
+                .environment(\.scheduler, scheduler)
+            }
+        }
+        .defaultSize(width: 380, height: 480)
+
         Window("Service Controls", id: "serviceControls") {
             if let appModel {
                 ServiceControlsWindowView(

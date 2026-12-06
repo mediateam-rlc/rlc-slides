@@ -289,6 +289,9 @@ struct ShellView: View {
     @AppStorage("appMode") private var modeRaw = AppMode.edit.rawValue
     @AppStorage("present.continuous") private var continuousPresent = true
 
+    /// RLC: Show mode uses the movable panel workspace instead of MxU's fixed layout.
+    @AppStorage(WorkspaceStore.enabledKey) private var workspaceEnabled = true
+
     @AppStorage("slideGrid.roundedCorners") private var roundedCorners = true
     @AppStorage("slideGrid.hideScopedBackgrounds") private var hideScopedBackgrounds = true
     @AppStorage("slideGrid.transparencyGrid") private var transparencyGrid = true
@@ -362,12 +365,16 @@ struct ShellView: View {
 
     private var mode: AppMode { AppMode(rawValue: modeRaw) ?? .edit }
 
+    private var workspaceActive: Bool { workspaceEnabled && mode == .present }
+
     private var railVisible: Bool {
-        (mode == .present || mode == .scheduler) && !rightRailHidden
+        (mode == .present || mode == .scheduler) && !rightRailHidden && !workspaceActive
     }
 
     private var rightPanelWidth: CGFloat? {
-        if railVisible {
+        if workspaceActive {
+            nil
+        } else if railVisible {
             draftRightRailWidth ?? rightRailWidth
         } else if editorTakesOver {
             max(editorPanelWidth, PanelWidthGrip.minPanelWidth)
@@ -402,6 +409,12 @@ struct ShellView: View {
     var body: some View {
         let _ = BodyMeter.tick(.shell)
         HStack(spacing: 0) {
+            if workspaceActive {
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: Self.headerHeight)
+                    DockWorkspaceView(store: .shared) { panel in workspacePanel(panel) }
+                }
+            } else {
             if sidebarVisible {
                 sidebar
                     .frame(width: draftSidebarWidth ?? sidebarWidth)
@@ -416,6 +429,7 @@ struct ShellView: View {
                     .frame(width: draftRightRailWidth ?? rightRailWidth)
                     .overlay(alignment: .leading) { rightRailWidthGrip }
                     .padding([.trailing, .top, .bottom], CornerStandard.panelInset)
+            }
             }
         }
         .overlay(alignment: .top) {
@@ -433,20 +447,22 @@ struct ShellView: View {
         }
         .overlay(alignment: .top) {
 
-            ModeSwitcher(modeRaw: $modeRaw, layout: layout)
+            RLCHeaderBar(modeRaw: $modeRaw, model: model, layout: layout)
                 .frame(height: Self.headerHeight)
         }
         .overlay(alignment: .topLeading) {
             HStack(spacing: 6) {
                 Color.clear.frame(width: Self.trafficLightSlot(fullScreen: isFullScreen))
-                sidebarToggle
+                if !workspaceActive {
+                    sidebarToggle
+                }
 
                 if mode == .edit, !sidebarVisible, let back = model.editorReturnMode {
                     editorBackButton(back)
                 }
 
-                if mode == .present, !sidebarVisible {
-                    if let name = currentServiceName {
+                if mode == .present, !sidebarVisible || workspaceActive {
+                    if !workspaceActive, let name = currentServiceName {
 
                         Text(name)
                             .font(.subheadline.weight(.medium))
@@ -461,7 +477,7 @@ struct ShellView: View {
         }
 
         .overlay(alignment: .topLeading) {
-            if mode == .present, sidebarVisible {
+            if mode == .present, sidebarVisible, !workspaceActive {
                 HStack(spacing: 6) {
                     presentViewMenu
                     transitionChips
@@ -699,6 +715,55 @@ struct ShellView: View {
 
     private var libraryInSidebar: Bool {
         !(layout?.libraryWindowOpen ?? false) && layout?.volunteerLibraryKinds?.isEmpty != true
+    }
+
+    /// RLC: the content of each workspace panel, built from the same pieces the
+    /// fixed MxU layout uses.
+    private func workspacePanel(_ panel: WorkspacePanel) -> AnyView {
+        switch panel {
+        case .library:
+            if layout?.volunteerLibraryKinds?.isEmpty == true {
+                return AnyView(RunOnlyLockedPlaceholder(surface: "The library"))
+            }
+            return AnyView(
+                LibrarySidebar(model: model, render: render, layout: layout, controls: controls)
+                    .inputRegion("library")
+            )
+        case .playlist:
+            return AnyView(
+                VStack(spacing: 0) {
+                    serviceHeader
+                    Divider()
+                    serviceSection
+                }
+            )
+        case .slides:
+            return AnyView(
+                VStack(spacing: 0) {
+                    centerContent
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(.horizontal, 8)
+                        .clipped()
+                    presentFooter
+                }
+            )
+        case .output:
+            return AnyView(
+                LivePanel(model: model, render: render, controls: controls, layout: layout)
+            )
+        case .controls:
+            return AnyView(
+                ServiceControlsPanel(model: model, controls: controls, presets: presets, layout: layout)
+            )
+        default:
+            guard let module = panel.module else { return AnyView(EmptyView()) }
+            return AnyView(
+                WorkspaceModuleContent(
+                    module: module, model: model, controls: controls,
+                    presets: presets, layout: layout
+                )
+            )
+        }
     }
 
     private var sidebar: some View {
@@ -1547,7 +1612,7 @@ struct ShellView: View {
             - (rightPanelWidth.map { $0 + CornerStandard.panelInset } ?? 0)
     }
 
-    private var showTransitionSliders: Bool { centerWidth > 950 }
+    private var showTransitionSliders: Bool { !workspaceActive && centerWidth > 950 }
     private var showPresetName: Bool { centerWidth > 800 }
 
     private var transitionChips: some View {

@@ -26,6 +26,7 @@ jobs:
 
       - name: Pick Xcode 26
         run: |
+          echo "Available:"; ls -d /Applications/Xcode*.app
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
           xcodebuild -version
@@ -44,13 +45,15 @@ jobs:
         working-directory: apps/mac
         run: xcodegen generate
 
-      - name: Build (Release, ad-hoc signed)
+      # Debug, as in the upstream README: the fully optimized Release build
+      # crashes the Swift 6.3 compiler (Xcode 26.6) in IR generation.
+      - name: Build (Debug, ad-hoc signed)
         working-directory: apps/mac
         run: |
           set -o pipefail
           mkdir -p build
           xcodebuild -project MxUSlides.xcodeproj -scheme MxUSlides \
-            -configuration Release -derivedDataPath build/dd \
+            -configuration Debug -derivedDataPath build/dd \
             -destination 'generic/platform=macOS' \
             -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
@@ -72,7 +75,7 @@ jobs:
       - name: Package
         working-directory: apps/mac
         run: |
-          APP=$(ls -d build/dd/Build/Products/Release/*.app | head -1)
+          APP=$(ls -d build/dd/Build/Products/Debug/*.app | head -1)
           mkdir -p build/out
           ditto -c -k --keepParent "$APP" "build/out/rlc-slides-${GITHUB_REF_NAME//\//-}-$(git rev-parse --short HEAD).zip"
 

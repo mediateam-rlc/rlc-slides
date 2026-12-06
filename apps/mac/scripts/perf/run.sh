@@ -6,7 +6,7 @@ HERE=${0:A:h}
 MAC=${HERE:h:h}
 REPO=$(git -C "$MAC" rev-parse --show-toplevel)
 WORK=${MXU_PERF_DIR:-$HOME/Library/Caches/mxu-slides-perf}
-REAL="/Applications/MxU Slides.app"
+REAL="/Applications/RLC Slides.app"
 IDENTITY=${MXU_PERF_IDENTITY:--}
 PORT=6989
 DOMAIN=com.example.mxuslides.perf
@@ -15,7 +15,7 @@ export PATH="$HOME/.asdf/shims:/opt/homebrew/bin:$PATH"
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}
 
 if (( $# < 1 || $# > 2 )); then
-  print -r -- "usage: scripts/perf/run.sh <commit | path/to/MxU Slides.app> [baseline.json]" >&2
+  print -r -- "usage: scripts/perf/run.sh <commit | path/to/RLC Slides.app> [baseline.json]" >&2
   exit 2
 fi
 TARGET=$1
@@ -64,7 +64,7 @@ else
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
     'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) MXU_PERF_HOOKS' MXU_GIT_COMMIT="$COMMIT" \
     build > "$WORK/build-$COMMIT.log" 2>&1 || die "build failed: $WORK/build-$COMMIT.log"
-  BUILT="$WORK/dd/Build/Products/Release/MxU Slides.app"
+  BUILT="$WORK/dd/Build/Products/Release/RLC Slides.app"
 fi
 
 APP="$WORK/Stage/$LABEL.app"

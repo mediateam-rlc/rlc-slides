@@ -1568,7 +1568,7 @@ struct LibraryCommands: Commands {
                 .disabled(presentWorkspaceImport == nil || runOnly)
             Button("Import PowerPoint…") { importPowerPoint() }
                 .disabled(model == nil || runOnly)
-            Button("Import MxU Slides Presentation…") { model?.presentPresentationFileImport() }
+            Button("Import RLC Slides Presentation…") { model?.presentPresentationFileImport() }
                 .disabled(model == nil || runOnly)
             Button("Import Notes…") { model?.presentNotesImport() }
                 .disabled(model == nil || runOnly)
@@ -1670,7 +1670,7 @@ extension AppModel {
             }
         }
         if !unread.isEmpty {
-            noteImportSummary("Can't read \(unread.joined(separator: ", ")) as notes. MxU Slides reads Word, RTF, ODT, PDF, PowerPoint and text files.")
+            noteImportSummary("Can't read \(unread.joined(separator: ", ")) as notes. RLC Slides reads Word, RTF, ODT, PDF, PowerPoint and text files.")
         }
     }
 
@@ -1761,7 +1761,7 @@ extension AppModel {
             summaryLines.append("\(imported.count) of \(summaries.count) themes imported\(mediaCount > 0 ? ", \(mediaCount) media files" : "")")
             for summary in summaries {
                 if let reason = summary.skipped {
-                    warnings.append("△ \(summary.name): kept the copy already here (\(reason == .edited ? "edited in MxU Slides" : "existing"))")
+                    warnings.append("△ \(summary.name): kept the copy already here (\(reason == .edited ? "edited in RLC Slides" : "existing"))")
                 } else if summary.themeID == nil {
                     warnings.append("✕ \(summary.name): \(summary.warnings.joined(separator: "; "))")
                 } else if !summary.warnings.isEmpty {

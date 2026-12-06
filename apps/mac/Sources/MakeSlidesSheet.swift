@@ -871,7 +871,7 @@ struct MakeSlidesSheet: View {
             if let body {
                 notesArrived(body)
             } else {
-                appModel.noteImportSummary("Can't read \(url.lastPathComponent) as notes. MxU Slides reads Word, RTF, ODT, PDF, PowerPoint and text files.")
+                appModel.noteImportSummary("Can't read \(url.lastPathComponent) as notes. RLC Slides reads Word, RTF, ODT, PDF, PowerPoint and text files.")
             }
         }
     }
@@ -889,7 +889,7 @@ struct MakeSlidesSheet: View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Slides appear here as the note fills in").font(.headline)
-                Text("MxU Slides picks the likely slides for you. Change any of them, or select text in the note to make a slide yourself.")
+                Text("RLC Slides picks the likely slides for you. Change any of them, or select text in the note to make a slide yourself.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 10) {
@@ -997,7 +997,7 @@ struct MakeSlidesSheet: View {
             autoMarkChoices
         } else if plannedGroups.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text("No slides yet. Select text in the note to make a slide, or let MxU Slides pick them.")
+                Text("No slides yet. Select text in the note to make a slide, or let RLC Slides pick them.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

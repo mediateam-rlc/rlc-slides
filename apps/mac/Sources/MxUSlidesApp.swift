@@ -187,7 +187,7 @@ struct MxUSlidesApp: App {
 
     var body: some Scene {
 
-        Window("MxU Slides", id: "main") {
+        Window("RLC Slides", id: "main") {
             if let appModel, appModel.libraryOpenError != nil {
 
                 Text("Could not open the library.")

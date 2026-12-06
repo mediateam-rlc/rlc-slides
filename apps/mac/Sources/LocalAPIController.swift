@@ -220,8 +220,8 @@ final class LocalAPIController {
         resolveDefaultKey()
         let ids = identity()
         let info = APIServerInfo(
-            name: Host.current().localizedName ?? "MxU Slides",
-            product: "MxU Slides",
+            name: Host.current().localizedName ?? "RLC Slides",
+            product: "RLC Slides",
             apiVersion: OpenAPIDocument.apiVersion,
             schemaVersion: OpenAPIDocument.documentSchemaVersion(),
             stationHexId: ids.stationHexId,

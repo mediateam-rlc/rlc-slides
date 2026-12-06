@@ -16,7 +16,7 @@ extension AppModel {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = Self.presentationFileTypes
-        panel.message = "Choose MxU Slides presentations (.\(SlidesPresentationFile.fileExtension))"
+        panel.message = "Choose RLC Slides presentations (.\(SlidesPresentationFile.fileExtension))"
         panel.begin { response in
             if response == .OK, !panel.urls.isEmpty {
                 let urls = panel.urls
@@ -113,7 +113,7 @@ enum PresentationFileOpener {
             model.whenLibraryReady {
                 if UserDefaults.standard.bool(forKey: PresentLayoutController.lockedKey) {
                     let alert = NSAlert()
-                    alert.messageText = "Unlock MxU Slides to import"
+                    alert.messageText = "Unlock RLC Slides to import"
                     alert.informativeText = "Volunteer Mode is on. Leave it from the mode switcher, then open the presentation again."
                     alert.runModal()
                 } else {

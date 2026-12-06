@@ -180,7 +180,7 @@ struct ServiceItemChooser: View {
                 .foregroundStyle(.secondary)
             Text("Drop a file here, or choose one")
                 .font(.headline)
-            Text("Images and video, ProPresenter (.pro), PowerPoint (.pptx), MxU Slides (.mxuslides), lyrics or ChordPro text, chord chart PDFs")
+            Text("Images and video, ProPresenter (.pro), PowerPoint (.pptx), RLC Slides (.mxuslides), lyrics or ChordPro text, chord chart PDFs")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

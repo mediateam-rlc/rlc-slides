@@ -19,7 +19,7 @@ notarize() {
 }
 DIST="$MAC_DIR/build/dist"
 DERIVED="$MAC_DIR/build/release-deriveddata"
-APP="$DERIVED/Build/Products/Release/MxU Slides.app"
+APP="$DERIVED/Build/Products/Release/RLC Slides.app"
 
 BUILD_NUMBER="$(git -C "$MAC_DIR" rev-list --count HEAD)"
 GIT_COMMIT="$(git -C "$MAC_DIR" rev-parse --short=10 HEAD)"

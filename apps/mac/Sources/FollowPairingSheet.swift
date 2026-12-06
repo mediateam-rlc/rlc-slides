@@ -106,7 +106,7 @@ struct BackupCodeSheet: View {
                 Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 10) {
                     GridRow {
                         Text("1.").foregroundStyle(.secondary)
-                        Text("On the backup Mac, open MxU Slides › Settings › Backup.")
+                        Text("On the backup Mac, open RLC Slides › Settings › Backup.")
                     }
                     GridRow {
                         Text("2.").foregroundStyle(.secondary)
@@ -182,7 +182,7 @@ struct FollowPairingSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             if peers.isEmpty {
-                Label("Looking for MxU Slides on this network\u{2026} The other computer needs MxU Slides open with its API on.", systemImage: "network")
+                Label("Looking for RLC Slides on this network\u{2026} The other computer needs RLC Slides open with its API on.", systemImage: "network")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {

@@ -48,6 +48,7 @@ jobs:
         working-directory: apps/mac
         run: |
           set -o pipefail
+          mkdir -p build
           xcodebuild -project MxUSlides.xcodeproj -scheme MxUSlides \
             -configuration Release -derivedDataPath build/dd \
             -destination 'generic/platform=macOS' \

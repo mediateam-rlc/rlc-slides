@@ -194,11 +194,8 @@ struct ScreenConfigurationView: View {
                         GeometryReader { proxy in
                             ForEach(audience) { screen in
                                 if let rect = map.rect(for: screen.id), bounds.width > 0, bounds.height > 0 {
-                                    Rectangle()
-                                        .fill(Color.cyan.opacity(0.35))
-                                        .overlay(Rectangle().strokeBorder(Color.cyan, lineWidth: 0.5))
-                                        .frame(width: max(rect.width / bounds.width * proxy.size.width, 2), height: max(rect.height / bounds.height * proxy.size.height, 2))
-                                        .offset(x: rect.minX / bounds.width * proxy.size.width, y: rect.minY / bounds.height * proxy.size.height)
+                                    Self.mapThumbnailTile(
+                                        rect: rect, bounds: bounds, size: proxy.size)
                                 }
                             }
                         }
@@ -433,6 +430,22 @@ struct ScreenConfigurationView: View {
                 ensureSelection()
             }
         }
+    }
+
+    /// One screen's tile in the screen-map thumbnail. Split out of the view
+    /// body so the Swift type checker doesn't time out on the arithmetic.
+    private static func mapThumbnailTile(rect: CGRect, bounds: CGRect, size: CGSize) -> some View {
+        let scaleX: CGFloat = size.width / bounds.width
+        let scaleY: CGFloat = size.height / bounds.height
+        let width: CGFloat = max(rect.width * scaleX, 2)
+        let height: CGFloat = max(rect.height * scaleY, 2)
+        let x: CGFloat = rect.minX * scaleX
+        let y: CGFloat = rect.minY * scaleY
+        return Rectangle()
+            .fill(Color.cyan.opacity(0.35))
+            .overlay(Rectangle().strokeBorder(Color.cyan, lineWidth: 0.5))
+            .frame(width: width, height: height)
+            .offset(x: x, y: y)
     }
 
     private var addScreenMenu: some View {

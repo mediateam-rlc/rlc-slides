@@ -50,13 +50,7 @@ struct RLCToolbar: View {
             }
             item("Edit", "pencil", active: mode == .edit
                 && editingSection != .themes && editingSection != .overlays) {
-                if mode == .edit, editingSection == .themes || editingSection == .overlays {
-                    EditContext.slides.apply(to: model)
-                }
-                modeRaw = AppMode.edit.rawValue
-            }
-            item("Scheduler", "calendar", active: mode == .scheduler) {
-                modeRaw = AppMode.scheduler.rawValue
+                openEditor()
             }
             separator
             item("Themes", "paintpalette", active: editingSection == .themes) {
@@ -74,7 +68,7 @@ struct RLCToolbar: View {
             item("Mixer", "slider.vertical.3") { open(.mixer) }
             item("Timers", "timer") { open(.timers) }
             separator
-            layoutMenu
+            layoutControls
             if volunteerEnabled {
                 item("Volunteer", "person.badge.shield.checkmark") {
                     layout?.enterRunOnly()
@@ -89,6 +83,17 @@ struct RLCToolbar: View {
         } message: {
             Text("Saves the current panel arrangement so you can switch back to it.")
         }
+    }
+
+    /// Edit from Show opens the editor on the slide last clicked (like
+    /// ProPresenter); otherwise it just switches to Edit.
+    private func openEditor() {
+        if mode == .present, let presentation = PresentFocus.shared.presentationID {
+            model.openInEditor(entryID: presentation, slideID: PresentFocus.shared.slideID)
+        } else if mode == .edit, editingSection == .themes || editingSection == .overlays {
+            EditContext.slides.apply(to: model)
+        }
+        modeRaw = AppMode.edit.rawValue
     }
 
     /// In the panel workspace, bring the panel's tab forward; otherwise open
@@ -138,59 +143,70 @@ struct RLCToolbar: View {
         .help(title)
     }
 
-    private var layoutMenu: some View {
-        Menu {
-            if workspaceEnabled {
-                Section("Layouts") {
-                    ForEach(store.layouts, id: \.name) { saved in
-                        Toggle(saved.name + (saved.locked ? " (locked)" : ""), isOn: Binding(
-                            get: { store.currentName == saved.name },
-                            set: { _ in store.switchTo(saved.name) }
-                        ))
-                    }
-                }
-                Button("Save Layout As…") {
-                    layoutName = ""
-                    savingLayout = true
-                }
-                Toggle("Lock This Layout", isOn: Binding(
-                    get: { store.current.locked },
-                    set: { store.setLocked($0) }
-                ))
-                Button("Reset to ProPresenter Arrangement") {
-                    store.resetCurrentToProPresenter()
-                }
-                .disabled(store.isLocked)
-                let deletable = store.layouts.filter { $0.name != WorkspaceLayout.proPresenterName }
-                if !deletable.isEmpty {
-                    Menu("Delete Layout") {
-                        ForEach(deletable, id: \.name) { saved in
-                            Button(saved.name) { store.deleteLayout(saved.name) }
-                        }
-                    }
-                }
-                Divider()
-                Menu("Panels") {
-                    ForEach(WorkspacePanel.allCases) { panel in
-                        Toggle(panel.title, isOn: Binding(
-                            get: { store.isVisible(panel) },
-                            set: { on in
-                                if on { store.show(panel) } else { store.close(panel) }
-                            }
-                        ))
-                        .disabled(store.isLocked)
-                    }
-                }
-                Divider()
+    /// Locked (normal): one padlock button. Unlocked: panels can be dragged,
+    /// and the layout tools appear: load, save as, reset, done.
+    @ViewBuilder
+    private var layoutControls: some View {
+        if store.arranging {
+            layoutsMenu
+            item("Save As", "square.and.arrow.down") {
+                layoutName = ""
+                savingLayout = true
             }
+            item("Reset", "arrow.counterclockwise") {
+                store.resetCurrentToProPresenter()
+            }
+            item("Done", "lock.open.fill", active: true) {
+                store.arranging = false
+            }
+        } else {
+            item("Layout", "lock") {
+                if mode != .present { modeRaw = AppMode.present.rawValue }
+                workspaceEnabled = true
+                store.arranging = true
+            }
+            .help("Unlock to move panels, save a layout, or load one")
+        }
+    }
+
+    private var layoutsMenu: some View {
+        Menu {
+            Section("Load Layout") {
+                ForEach(store.layouts, id: \.name) { saved in
+                    Toggle(saved.name, isOn: Binding(
+                        get: { store.currentName == saved.name },
+                        set: { _ in store.switchTo(saved.name) }
+                    ))
+                }
+            }
+            let deletable = store.layouts.filter { $0.name != WorkspaceLayout.proPresenterName }
+            if !deletable.isEmpty {
+                Menu("Delete Layout") {
+                    ForEach(deletable, id: \.name) { saved in
+                        Button(saved.name) { store.deleteLayout(saved.name) }
+                    }
+                }
+            }
+            Divider()
+            Menu("Panels") {
+                ForEach(WorkspacePanel.allCases) { panel in
+                    Toggle(panel.title, isOn: Binding(
+                        get: { store.isVisible(panel) },
+                        set: { on in
+                            if on { store.show(panel) } else { store.close(panel) }
+                        }
+                    ))
+                }
+            }
+            Divider()
             Toggle("Movable Panels in Show Mode", isOn: $workspaceEnabled)
         } label: {
-            label("Layout", store.isLocked ? "lock.rectangle" : "rectangle.3.group", active: false)
+            label("Layouts", "rectangle.3.group", active: false)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Switch, save, lock, or reset panel layouts")
+        .help("Load, delete, or show/hide panels")
     }
 }

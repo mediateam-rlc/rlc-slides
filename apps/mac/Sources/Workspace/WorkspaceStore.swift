@@ -24,7 +24,13 @@ final class WorkspaceStore {
     var draggingPanel: WorkspacePanel?
 
     /// Volunteer mode forces the layout read-only regardless of the lock flag.
-    var forcedLock = false
+    var forcedLock = false {
+        didSet { if forcedLock { arranging = false } }
+    }
+
+    /// Panels only move while the operator has unlocked the layout
+    /// (toolbar padlock). Saving and loading layouts happens in this mode too.
+    var arranging = false
 
     private init() {
         let defaults = UserDefaults.standard
@@ -47,7 +53,7 @@ final class WorkspaceStore {
 
     var root: DockNode { current.root }
 
-    var isLocked: Bool { forcedLock || current.locked }
+    var isLocked: Bool { forcedLock || !arranging }
 
     // MARK: Layout edits (ignored while locked)
 

@@ -2,7 +2,7 @@ import Foundation
 
 public enum SlidesAcross {
     public static let key = "slideGrid.slidesAcross"
-    public static let range = 1 ... 6
+    public static let range = 1 ... 10
 
     public static let fallback = 4
 

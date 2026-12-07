@@ -2041,7 +2041,10 @@ struct SlideTile: View {
             .frame(height: SlideGridMetrics.labelHeight)
         }
         .contentShape(Rectangle())
-        .onTapGesture(perform: fire)
+        .onTapGesture {
+            PresentFocus.shared.note(presentationID: presentation.id, slideID: slide.id)
+            fire()
+        }
         .environment(\.tileTip, $tip)
         .overlay(alignment: .bottomTrailing) {
             if let tip { TileTipLabel(text: tip) }

@@ -140,6 +140,13 @@ struct DockTabGroupView: View {
         .floatingPanel()
         .clipShape(RoundedRectangle.standard(CornerStandard.panel))
         .overlay {
+            if store.arranging {
+                RoundedRectangle.standard(CornerStandard.panel)
+                    .strokeBorder(Color.accentColor.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+                    .allowsHitTesting(false)
+            }
+        }
+        .overlay {
             if store.draggingPanel != nil {
                 DockDropOverlay(tabsID: tabs.id, store: store)
             }

@@ -744,7 +744,11 @@ struct ShellView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .padding(.horizontal, 8)
                         .clipped()
-                    presentFooter
+                    HStack(spacing: 8) {
+                        presentFooter
+                        SlideSizeSlider(slidesAcross: $slidesAcross)
+                            .padding(.trailing, 12)
+                    }
                 }
             )
         case .output:

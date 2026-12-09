@@ -74,6 +74,7 @@ jobs:
               -destination 'generic/platform=macOS' \
               -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
               ONLY_ACTIVE_ARCH=NO \
+              OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -solver-expression-time-threshold=600' \
               CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
               PROVISIONING_PROFILE_SPECIFIER= \
               CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" \

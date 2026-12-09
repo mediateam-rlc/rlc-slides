@@ -127,6 +127,29 @@ enum PathTextLayout {
         }
     }
 
+    // RLC: curve math split out of flatten(_:) so the type checker doesn't
+    // time out on slower build machines.
+    private static func quadPoint(from: CGPoint, control: CGPoint, to: CGPoint, t: CGFloat) -> CGPoint {
+        let mt: CGFloat = 1 - t
+        let a: CGFloat = mt * mt
+        let b: CGFloat = 2 * mt * t
+        let c: CGFloat = t * t
+        let x: CGFloat = a * from.x + b * control.x + c * to.x
+        let y: CGFloat = a * from.y + b * control.y + c * to.y
+        return CGPoint(x: x, y: y)
+    }
+
+    private static func cubicPoint(from: CGPoint, c1: CGPoint, c2: CGPoint, to: CGPoint, t: CGFloat) -> CGPoint {
+        let mt: CGFloat = 1 - t
+        let a: CGFloat = mt * mt * mt
+        let b: CGFloat = 3 * mt * mt * t
+        let c: CGFloat = 3 * mt * t * t
+        let d: CGFloat = t * t * t
+        let x: CGFloat = a * from.x + b * c1.x + c * c2.x + d * to.x
+        let y: CGFloat = a * from.y + b * c1.y + c * c2.y + d * to.y
+        return CGPoint(x: x, y: y)
+    }
+
     static func flatten(_ path: CGPath) -> FlatPath? {
         var points: [CGPoint] = []
         var subpathStart: CGPoint?
@@ -154,11 +177,7 @@ enum PathTextLayout {
                 let to = element.points[1]
                 for step in 1...curveSubdivisions {
                     let t = CGFloat(step) / CGFloat(curveSubdivisions)
-                    let mt = 1 - t
-                    append(CGPoint(
-                        x: mt * mt * from.x + 2 * mt * t * control.x + t * t * to.x,
-                        y: mt * mt * from.y + 2 * mt * t * control.y + t * t * to.y
-                    ))
+                    append(quadPoint(from: from, control: control, to: to, t: t))
                 }
             case .addCurveToPoint:
                 guard let from = points.last else { return }
@@ -167,15 +186,7 @@ enum PathTextLayout {
                 let to = element.points[2]
                 for step in 1...curveSubdivisions {
                     let t = CGFloat(step) / CGFloat(curveSubdivisions)
-                    let mt = 1 - t
-                    let a = mt * mt * mt
-                    let b = 3 * mt * mt * t
-                    let c = 3 * mt * t * t
-                    let d = t * t * t
-                    append(CGPoint(
-                        x: a * from.x + b * c1.x + c * c2.x + d * to.x,
-                        y: a * from.y + b * c1.y + c * c2.y + d * to.y
-                    ))
+                    append(cubicPoint(from: from, c1: c1, c2: c2, to: to, t: t))
                 }
             case .closeSubpath:
                 sawClose = true
